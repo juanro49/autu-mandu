@@ -17,15 +17,13 @@
 package org.juanro.autumandu.viewmodel;
 
 import static org.junit.Assert.assertTrue;
-import static org.mockito.Mockito.when;
 
 import android.app.Application;
 
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule;
 
-import org.juanro.autumandu.model.AutuManduDatabase;
+import org.juanro.autumandu.model.dao.CarDao;
 import org.juanro.autumandu.model.dao.TripDao;
-import org.juanro.autumandu.model.dao.TripPrefabDao;
 import org.juanro.autumandu.model.entity.Trip;
 import org.junit.After;
 import org.junit.Before;
@@ -46,11 +44,9 @@ public class TripViewModelTest {
     @Mock
     private Application application;
     @Mock
-    private AutuManduDatabase database;
+    private CarDao carDao;
     @Mock
     private TripDao tripDao;
-    @Mock
-    private TripPrefabDao tripPrefabDao;
 
     private TripViewModel viewModel;
     private AutoCloseable closeable;
@@ -58,9 +54,7 @@ public class TripViewModelTest {
     @Before
     public void setUp() {
         closeable = MockitoAnnotations.openMocks(this);
-        when(database.getTripDao()).thenReturn(tripDao);
-        when(database.getTripPrefabDao()).thenReturn(tripPrefabDao);
-        viewModel = new TripViewModel(application, database);
+        viewModel = new TripViewModel(application, carDao, tripDao);
     }
 
     @After

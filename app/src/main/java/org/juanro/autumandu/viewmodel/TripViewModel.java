@@ -93,7 +93,7 @@ public class TripViewModel extends AndroidViewModel {
             errors.add("Purpose is required");
 
         if (trip.getKmStart() < 0) errors.add("Start km must be positive");
-        if (trip.getKmEnd() < trip.getKmStart())
+        if (trip.getKmEnd() != null && trip.getKmEnd() < trip.getKmStart())
             errors.add("End km must be greater than start km");
 
         LocalDateTime start = LocalDateTime.of(trip.getDate(), trip.getTimeStart());
