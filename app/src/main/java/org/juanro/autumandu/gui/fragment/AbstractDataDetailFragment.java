@@ -39,10 +39,12 @@ import android.widget.EditText;
 import android.widget.Spinner;
 
 import java.text.NumberFormat;
+import java.util.List;
 
 import org.juanro.autumandu.R;
 import org.juanro.autumandu.gui.dialog.MessageDialogFragment;
 import org.juanro.autumandu.gui.util.FragmentUtils;
+import org.juanro.autumandu.model.entity.Car;
 
 public abstract class AbstractDataDetailFragment extends Fragment {
     public interface OnItemActionListener {
@@ -67,6 +69,8 @@ public abstract class AbstractDataDetailFragment extends Fragment {
 
     protected OnItemActionListener mOnItemActionListener;
     protected long mId;
+    protected long mSelectedCarId = -1;
+    protected boolean mCarSuspended = false;
 
     private static final int DELETE_REQUEST_CODE = 0;
 
@@ -277,6 +281,34 @@ public abstract class AbstractDataDetailFragment extends Fragment {
                 break;
             }
         }
+    }
+
+    protected void setCarSelectorVisible(boolean visible) {
+        View root = getView();
+        if (root == null) return;
+        View label = root.findViewById(R.id.txt_label_car);
+        if (label != null) {
+            label.setVisibility(visible ? View.VISIBLE : View.GONE);
+        }
+        View spinner = root.findViewById(R.id.spn_car);
+        if (spinner != null) {
+            spinner.setVisibility(visible ? View.VISIBLE : View.GONE);
+        }
+    }
+
+    protected void applyCarSuspendedState(boolean suspended) {
+        mCarSuspended = suspended;
+        setCarSelectorVisible(!suspended);
+    }
+
+    protected boolean containsCarId(@Nullable List<Car> cars, long carId) {
+        if (cars == null) return false;
+        for (Car car : cars) {
+            if (car.getId() == carId) {
+                return true;
+            }
+        }
+        return false;
     }
 
     protected abstract void fillFields(Bundle savedInstanceState, View v);

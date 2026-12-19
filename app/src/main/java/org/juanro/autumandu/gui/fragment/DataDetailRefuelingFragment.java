@@ -48,6 +48,7 @@ import org.juanro.autumandu.gui.dialog.DatePickerDialogFragment;
 import org.juanro.autumandu.gui.dialog.TimePickerDialogFragment;
 import org.juanro.autumandu.gui.util.DateTimeInput;
 import org.juanro.autumandu.gui.util.RefuelingValidator;
+import org.juanro.autumandu.model.entity.Car;
 import org.juanro.autumandu.model.entity.FuelCategory;
 import org.juanro.autumandu.model.entity.FuelType;
 import org.juanro.autumandu.model.entity.Station;
@@ -57,6 +58,7 @@ import org.juanro.autumandu.util.reminder.ReminderWorker;
 import org.juanro.autumandu.viewmodel.RefuelingDetailViewModel;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
@@ -106,6 +108,9 @@ public class DataDetailRefuelingFragment extends AbstractDataDetailFragment {
     private RefuelingDetailViewModel mViewModel;
 
     private List<Tank> mAvailableTanks = new ArrayList<>();
+    private List<Car> mActiveCars = Collections.emptyList();
+    private boolean mCarsLoaded = false;
+    private boolean mEntryLoaded = false;
     private boolean mUpdatingFromLevels = false;
     private boolean mLevelsExpanded = false;
 
@@ -134,6 +139,7 @@ public class DataDetailRefuelingFragment extends AbstractDataDetailFragment {
             selectCarId = new Preferences(requireContext()).getDefaultCar();
         }
 
+        mSelectedCarId = selectCarId;
         mViewModel.setCarIdForDefaults(selectCarId);
 
         mViewModel.getMostUsedFuelType().observe(getViewLifecycleOwner(), mostUsedFuelType -> {
@@ -167,7 +173,10 @@ public class DataDetailRefuelingFragment extends AbstractDataDetailFragment {
 
             selectSpinnerItemById(spnFuelType, refueling.fuelTypeId());
             selectSpinnerItemById(spnStation, refueling.stationId());
-            selectSpinnerItemById(spnCar, refueling.carId());
+            mEntryLoaded = true;
+            mSelectedCarId = refueling.carId();
+            updateCarSelectorState();
+            observeTanks(mSelectedCarId);
 
             var priceData = mViewModel.getPriceEntryData(refueling, mPriceEntryMode);
             edtVolume.setText(priceData.volume());
@@ -536,13 +545,32 @@ public class DataDetailRefuelingFragment extends AbstractDataDetailFragment {
 
     private void setupCarSpinner() {
         mViewModel.getCars().observe(getViewLifecycleOwner(), cars -> {
-            spnCar.setAdapter(new CarArrayAdapter(requireContext(), cars));
-            updateInitialCarSelection();
+            mActiveCars = cars != null ? cars : Collections.emptyList();
+            mCarsLoaded = true;
+
+            if (isInEditMode()) {
+                long carIdToSelect = mSelectedCarId;
+                if (mEntryLoaded) {
+                    applyCarSuspendedState(!containsCarId(mActiveCars, carIdToSelect));
+                }
+                spnCar.setAdapter(new CarArrayAdapter(requireContext(), mActiveCars));
+                if (mEntryLoaded && !mCarSuspended) {
+                    selectSpinnerItemById(spnCar, carIdToSelect);
+                }
+            } else {
+                spnCar.setAdapter(new CarArrayAdapter(requireContext(), mActiveCars));
+                updateInitialCarSelection();
+            }
         });
 
         spnCar.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
             @Override
             public void onItemSelected(android.widget.AdapterView<?> parent, View view, int position, long id) {
+                if (mCarSuspended) return;
+                if (isInEditMode() && !mEntryLoaded) return;
+                if (id == android.widget.AdapterView.INVALID_ROW_ID) return;
+
+                mSelectedCarId = id;
                 if (!isInEditMode()) {
                     mViewModel.setCarIdForDefaults(id);
                 }
@@ -555,6 +583,16 @@ public class DataDetailRefuelingFragment extends AbstractDataDetailFragment {
                 // Not used
             }
         });
+    }
+
+    private void updateCarSelectorState() {
+        if (!isInEditMode() || !mEntryLoaded || !mCarsLoaded) return;
+
+        boolean suspended = !containsCarId(mActiveCars, mSelectedCarId);
+        applyCarSuspendedState(suspended);
+        if (!suspended) {
+            selectSpinnerItemById(spnCar, mSelectedCarId);
+        }
     }
 
     private void observeTanks(long carId) {
@@ -578,13 +616,18 @@ public class DataDetailRefuelingFragment extends AbstractDataDetailFragment {
 
     private void updateInitialCarSelection() {
         if (!isInEditMode()) {
-            long selectCarId = getArguments() != null ? getArguments().getLong(EXTRA_CAR_ID) : 0;
-            if (selectCarId == 0) {
-                Preferences currentPrefs = new Preferences(requireContext());
-                selectCarId = currentPrefs.getDefaultCar();
+            if (mSelectedCarId == -1) {
+                mSelectedCarId = getArguments() != null ? getArguments().getLong(EXTRA_CAR_ID) : 0;
+                if (mSelectedCarId == 0) {
+                    Preferences currentPrefs = new Preferences(requireContext());
+                    mSelectedCarId = currentPrefs.getDefaultCar();
+                }
             }
 
-            selectSpinnerItemById(spnCar, selectCarId);
+            applyCarSuspendedState(false);
+            if (mSelectedCarId != -1) {
+                selectSpinnerItemById(spnCar, mSelectedCarId);
+            }
         }
     }
 
@@ -692,7 +735,7 @@ public class DataDetailRefuelingFragment extends AbstractDataDetailFragment {
                 edtNote.getText().toString().trim(),
                 spnFuelType.getSelectedItemId(),
                 spnStation.getSelectedItemId(),
-                spnCar.getSelectedItemId(),
+                mSelectedCarId,
                 spnTank.getSelectedItemId(),
                 (float) getDoubleFromEditText(edtVolume),
                 (float) getDoubleFromEditText(edtPrice),
@@ -736,7 +779,7 @@ public class DataDetailRefuelingFragment extends AbstractDataDetailFragment {
         }
 
         final int mileage = getIntegerFromEditText(edtMileage, 0);
-        final long carId = spnCar.getSelectedItemId();
+        final long carId = mSelectedCarId;
         final Date date = DateTimeInput.getDateTime(edtDate.getDate(), edtTime.getDate());
 
         // In a real implementation we should get the tankId here

@@ -76,7 +76,7 @@ public class TripDetailViewModel extends ViewModel {
     }
 
     public LiveData<List<Car>> getCars() {
-        return carDao.getAllLiveData();
+        return carDao.getNotSuspendedLiveData();
     }
 
     public LiveData<List<TripPrefab>> getPrefabsByType(long carId, String type) {

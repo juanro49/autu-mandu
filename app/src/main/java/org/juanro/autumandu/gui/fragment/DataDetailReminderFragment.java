@@ -41,7 +41,9 @@ import org.juanro.autumandu.model.entity.helper.TimeSpanUnit;
 import org.juanro.autumandu.util.reminder.ReminderWorker;
 import org.juanro.autumandu.viewmodel.ReminderDetailViewModel;
 
+import java.util.Collections;
 import java.util.Date;
+import java.util.List;
 
 import dagger.hilt.android.AndroidEntryPoint;
 
@@ -66,7 +68,9 @@ public class DataDetailReminderFragment extends AbstractDataDetailFragment {
     private DateTimeInput edtSnoozedUntil;
     private CheckBox chkDismissed;
 
-    private long mInitialCarId = -1;
+    private List<Car> mActiveCars = Collections.emptyList();
+    private boolean mCarsLoaded = false;
+    private boolean mEntryLoaded = false;
     private ReminderDetailViewModel viewModel;
 
     public static DataDetailReminderFragment newInstance(long id) {
@@ -110,7 +114,9 @@ public class DataDetailReminderFragment extends AbstractDataDetailFragment {
             viewModel.getReminder().observe(getViewLifecycleOwner(), reminder -> {
                 if (reminder != null) {
                     updateFieldsFromReminder(reminder);
-                    updateInitialCarSelection(reminder.getCarId());
+                    mEntryLoaded = true;
+                    mSelectedCarId = reminder.getCarId();
+                    updateCarSelectorState();
                 }
             });
         } else {
@@ -141,18 +147,13 @@ public class DataDetailReminderFragment extends AbstractDataDetailFragment {
         chkDismissed.setChecked(reminder.isNotificationDismissed());
     }
 
-    private void updateInitialCarSelection(long carId) {
-        mInitialCarId = carId;
-        selectSpinnerItemById(spnCar, mInitialCarId);
-    }
-
     private void setupNewReminderDefaults() {
-        mInitialCarId = getArguments() != null ? getArguments().getLong(EXTRA_CAR_ID, -1) : -1;
-        if (mInitialCarId == -1) {
+        mSelectedCarId = getArguments() != null ? getArguments().getLong(EXTRA_CAR_ID, -1) : -1;
+        if (mSelectedCarId == -1) {
             Preferences prefs = new Preferences(requireContext());
-            mInitialCarId = prefs.getDefaultCar();
+            mSelectedCarId = prefs.getDefaultCar();
         }
-        viewModel.setSelectedCarId(mInitialCarId);
+        viewModel.setSelectedCarId(mSelectedCarId);
         edtStartDate.setDate(new Date());
     }
 
@@ -235,6 +236,10 @@ public class DataDetailReminderFragment extends AbstractDataDetailFragment {
         spnCar.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
             @Override
             public void onItemSelected(android.widget.AdapterView<?> parent, View view, int position, long id) {
+                if (mCarSuspended) return;
+                if (isInEditMode() && !mEntryLoaded) return;
+                if (id == android.widget.AdapterView.INVALID_ROW_ID) return;
+                mSelectedCarId = id;
                 viewModel.setSelectedCarId(id);
             }
             @Override
@@ -244,12 +249,35 @@ public class DataDetailReminderFragment extends AbstractDataDetailFragment {
         });
 
         viewModel.getActiveCars().observe(getViewLifecycleOwner(), cars -> {
-            spnCar.setAdapter(new CarArrayAdapter(requireContext(), cars));
+            mActiveCars = cars != null ? cars : Collections.emptyList();
+            mCarsLoaded = true;
 
-            if (mInitialCarId != -1) {
-                selectSpinnerItemById(spnCar, mInitialCarId);
+            if (isInEditMode()) {
+                long carIdToSelect = mSelectedCarId;
+                if (mEntryLoaded) {
+                    applyCarSuspendedState(!containsCarId(mActiveCars, carIdToSelect));
+                }
+                spnCar.setAdapter(new CarArrayAdapter(requireContext(), mActiveCars));
+                if (mEntryLoaded && !mCarSuspended) {
+                    selectSpinnerItemById(spnCar, carIdToSelect);
+                }
+            } else {
+                spnCar.setAdapter(new CarArrayAdapter(requireContext(), mActiveCars));
+                if (mSelectedCarId != -1) {
+                    selectSpinnerItemById(spnCar, mSelectedCarId);
+                }
             }
         });
+    }
+
+    private void updateCarSelectorState() {
+        if (!isInEditMode() || !mEntryLoaded || !mCarsLoaded) return;
+
+        boolean suspended = !containsCarId(mActiveCars, mSelectedCarId);
+        applyCarSuspendedState(suspended);
+        if (!suspended) {
+            selectSpinnerItemById(spnCar, mSelectedCarId);
+        }
     }
 
     private void setupLatestMileageObserver() {
@@ -299,7 +327,7 @@ public class DataDetailReminderFragment extends AbstractDataDetailFragment {
         }
 
         reminder.setTitle(edtTitle.getText().toString().trim());
-        reminder.setCarId(spnCar.getSelectedItemId());
+        reminder.setCarId(mSelectedCarId);
 
         int afterType = spnAfterType.getSelectedItemPosition();
         if (afterType == 0 || afterType == 1) {

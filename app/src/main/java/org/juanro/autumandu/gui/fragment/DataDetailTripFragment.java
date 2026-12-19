@@ -54,6 +54,7 @@ import org.juanro.autumandu.gui.adapter.RefuelingArrayAdapter;
 import org.juanro.autumandu.gui.dialog.DatePickerDialogFragment;
 import org.juanro.autumandu.gui.dialog.TimePickerDialogFragment;
 import org.juanro.autumandu.gui.util.DateTimeInput;
+import org.juanro.autumandu.model.entity.Car;
 import org.juanro.autumandu.model.entity.Trip;
 import org.juanro.autumandu.model.entity.TripPrefab;
 import org.juanro.autumandu.model.dto.RefuelingWithDetails;
@@ -63,6 +64,7 @@ import java.io.IOException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.util.Collections;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
@@ -112,6 +114,9 @@ public class DataDetailTripFragment extends AbstractDataDetailFragment {
     private TextView txtEndLocation;
 
     private TripDetailViewModel mViewModel;
+    private List<Car> mActiveCars = Collections.emptyList();
+    private boolean mCarsLoaded = false;
+    private boolean mEntryLoaded = false;
     private boolean mAutoCalculated = false;
     private LocationManager mLocationManager;
 
@@ -153,6 +158,7 @@ public class DataDetailTripFragment extends AbstractDataDetailFragment {
 
         long carIdFromArgs = getArguments() != null ? getArguments().getLong(EXTRA_CAR_ID) : 0;
         long selectCarId = carIdFromArgs != 0 ? carIdFromArgs : new Preferences(requireContext()).getDefaultCar();
+        mSelectedCarId = selectCarId;
         selectSpinnerItemById(spnCar, selectCarId);
 
         updateOdometerFromLastTrip(selectCarId);
@@ -194,7 +200,11 @@ public class DataDetailTripFragment extends AbstractDataDetailFragment {
             chkIsPartial.setChecked(trip.isPartial());
             updatePartialState(trip.isPartial());
 
-            selectSpinnerItemById(spnCar, trip.getCarId());
+            mEntryLoaded = true;
+            mSelectedCarId = trip.getCarId();
+            updateCarSelectorState();
+            updateRefuelingSpinner();
+            updateAutocompleteForCar(mSelectedCarId);
             if (trip.getRefuelingId() != null) {
                 selectRefuelingItemById(trip.getRefuelingId());
             }
@@ -475,24 +485,38 @@ public class DataDetailTripFragment extends AbstractDataDetailFragment {
 
     private void setupCarSpinner() {
         mViewModel.getCars().observe(getViewLifecycleOwner(), cars -> {
-            CarArrayAdapter adapter = new CarArrayAdapter(requireContext(), cars);
-            spnCar.setAdapter(adapter);
+            mActiveCars = cars != null ? cars : Collections.emptyList();
+            mCarsLoaded = true;
 
             if (isInEditMode()) {
-                mViewModel.getTrip().observe(getViewLifecycleOwner(), trip -> {
-                    if (trip != null) {
-                        selectSpinnerItemById(spnCar, trip.getCarId());
-                    }
-                });
+                long carIdToSelect = mSelectedCarId;
+                if (mEntryLoaded) {
+                    applyCarSuspendedState(!containsCarId(mActiveCars, carIdToSelect));
+                }
+                spnCar.setAdapter(new CarArrayAdapter(requireContext(), mActiveCars));
+                if (mEntryLoaded && !mCarSuspended) {
+                    selectSpinnerItemById(spnCar, carIdToSelect);
+                }
             } else {
-                long defaultCarId = new Preferences(requireContext()).getDefaultCar();
-                selectSpinnerItemById(spnCar, defaultCarId);
+                if (mSelectedCarId == -1) {
+                    mSelectedCarId = new Preferences(requireContext()).getDefaultCar();
+                }
+                spnCar.setAdapter(new CarArrayAdapter(requireContext(), mActiveCars));
+                applyCarSuspendedState(false);
+                if (mSelectedCarId != -1) {
+                    selectSpinnerItemById(spnCar, mSelectedCarId);
+                }
             }
         });
 
         spnCar.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override
             public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                if (mCarSuspended) return;
+                if (isInEditMode() && !mEntryLoaded) return;
+                if (id == AdapterView.INVALID_ROW_ID) return;
+
+                mSelectedCarId = id;
                 updateRefuelingSpinner();
                 updateAutocompleteForCar(id);
             }
@@ -502,6 +526,16 @@ public class DataDetailTripFragment extends AbstractDataDetailFragment {
                 // Do nothing
             }
         });
+    }
+
+    private void updateCarSelectorState() {
+        if (!isInEditMode() || !mEntryLoaded || !mCarsLoaded) return;
+
+        boolean suspended = !containsCarId(mActiveCars, mSelectedCarId);
+        applyCarSuspendedState(suspended);
+        if (!suspended) {
+            selectSpinnerItemById(spnCar, mSelectedCarId);
+        }
     }
 
     private void setupRefuelingSpinner() {
@@ -535,7 +569,7 @@ public class DataDetailTripFragment extends AbstractDataDetailFragment {
     }
 
     private void updateRefuelingSpinner() {
-        long carId = spnCar.getSelectedItemId();
+        long carId = mSelectedCarId;
         if (carId != AdapterView.INVALID_ROW_ID) {
             mViewModel.getRefuelingsForCar(carId).observe(getViewLifecycleOwner(), refuelings -> {
                 RefuelingArrayAdapter adapter = new RefuelingArrayAdapter(requireContext(), refuelings);
@@ -553,9 +587,8 @@ public class DataDetailTripFragment extends AbstractDataDetailFragment {
     }
 
     private void setupAutocomplete() {
-        long carId = spnCar.getSelectedItemId();
-        if (carId != AdapterView.INVALID_ROW_ID) {
-            updateAutocompleteForCar(carId);
+        if (mSelectedCarId != AdapterView.INVALID_ROW_ID) {
+            updateAutocompleteForCar(mSelectedCarId);
         }
     }
 
@@ -713,7 +746,7 @@ public class DataDetailTripFragment extends AbstractDataDetailFragment {
         }
         boolean isPartial = chkIsPartial.isChecked();
         trip.setPartial(isPartial);
-        trip.setCarId(spnCar.getSelectedItemId());
+        trip.setCarId(mSelectedCarId);
         long refuelingId = spnRefueling.getSelectedItemId();
         trip.setRefuelingId(refuelingId != -1 ? refuelingId : null);
 

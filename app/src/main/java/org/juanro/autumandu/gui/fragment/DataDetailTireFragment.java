@@ -48,12 +48,15 @@ import org.juanro.autumandu.gui.util.DateTimeInput;
 import org.juanro.autumandu.gui.util.FormFieldGreaterZeroValidator;
 import org.juanro.autumandu.gui.util.FormValidator;
 import org.juanro.autumandu.gui.util.SimpleAnimator;
+import org.juanro.autumandu.model.entity.Car;
 import org.juanro.autumandu.model.entity.TireList;
 import org.juanro.autumandu.model.entity.TireUsage;
 import org.juanro.autumandu.util.reminder.ReminderWorker;
 import org.juanro.autumandu.viewmodel.TireDetailViewModel;
 
+import java.util.Collections;
 import java.util.Date;
+import java.util.List;
 
 import dagger.hilt.android.AndroidEntryPoint;
 
@@ -108,7 +111,9 @@ public class DataDetailTireFragment extends AbstractDataDetailFragment {
 
     private int carNumTires;
     private int numTiresMounted;
-    private long mInitialCarId = -1;
+    private List<Car> mActiveCars = Collections.emptyList();
+    private boolean mCarsLoaded = false;
+    private boolean mEntryLoaded = false;
 
     private TireDetailViewModel viewModel;
     private TireList tire;
@@ -190,20 +195,23 @@ public class DataDetailTireFragment extends AbstractDataDetailFragment {
         chkTrashDate.setVisibility(View.GONE);
         chkTrashDateAnimator.hide();
 
-        mInitialCarId = getArguments() != null ? getArguments().getLong(EXTRA_CAR_ID) : 0;
-        if (mInitialCarId == 0) {
-            mInitialCarId = prefs.getDefaultCar();
+        mSelectedCarId = getArguments() != null ? getArguments().getLong(EXTRA_CAR_ID) : 0;
+        if (mSelectedCarId == 0) {
+            mSelectedCarId = prefs.getDefaultCar();
         }
-        viewModel.setCarId(mInitialCarId);
+        applyCarSuspendedState(false);
+        viewModel.setCarId(mSelectedCarId);
     }
 
     private void setupEditTireObservers() {
         viewModel.getTire().observe(getViewLifecycleOwner(), tireList -> {
             if (tireList == null) return;
             tire = tireList;
-            viewModel.setCarId(tireList.getCarId());
+            mEntryLoaded = true;
+            mSelectedCarId = tireList.getCarId();
+            viewModel.setCarId(mSelectedCarId);
             updateFieldsFromTire(tireList);
-            updateInitialCarSelection(tireList.getCarId());
+            updateCarSelectorState();
             edtMountDate.setDate(new Date());
             edtUmountDate.setDate(new Date());
             requireActivity().invalidateMenu();
@@ -241,9 +249,14 @@ public class DataDetailTireFragment extends AbstractDataDetailFragment {
         edtTrashDate.setDate(tireList.getTrashDate() == null ? new Date() : tireList.getTrashDate());
     }
 
-    private void updateInitialCarSelection(long carId) {
-        mInitialCarId = carId;
-        selectSpinnerItemById(spnCar, mInitialCarId);
+    private void updateCarSelectorState() {
+        if (!isInEditMode() || !mEntryLoaded || !mCarsLoaded) return;
+
+        boolean suspended = !containsCarId(mActiveCars, mSelectedCarId);
+        applyCarSuspendedState(suspended);
+        if (!suspended) {
+            selectSpinnerItemById(spnCar, mSelectedCarId);
+        }
     }
 
     private void setupLatestMileageObserver() {
@@ -446,16 +459,41 @@ public class DataDetailTireFragment extends AbstractDataDetailFragment {
 
     private void setupCarSpinner() {
         viewModel.getCars().observe(getViewLifecycleOwner(), cars -> {
-            spnCar.setAdapter(new CarArrayAdapter(requireContext(), cars));
+            mActiveCars = cars != null ? cars : Collections.emptyList();
+            mCarsLoaded = true;
 
-            if (mInitialCarId != -1) {
-                selectSpinnerItemById(spnCar, mInitialCarId);
+            if (isInEditMode()) {
+                long carIdToSelect = mSelectedCarId;
+                if (mEntryLoaded) {
+                    applyCarSuspendedState(!containsCarId(mActiveCars, carIdToSelect));
+                }
+                spnCar.setAdapter(new CarArrayAdapter(requireContext(), mActiveCars));
+                if (mEntryLoaded && !mCarSuspended) {
+                    selectSpinnerItemById(spnCar, carIdToSelect);
+                }
+            } else {
+                if (mSelectedCarId == -1) {
+                    mSelectedCarId = getArguments() != null ? getArguments().getLong(EXTRA_CAR_ID) : 0;
+                    if (mSelectedCarId == 0) {
+                        mSelectedCarId = new Preferences(requireContext()).getDefaultCar();
+                    }
+                }
+                spnCar.setAdapter(new CarArrayAdapter(requireContext(), mActiveCars));
+                applyCarSuspendedState(false);
+                if (mSelectedCarId != -1) {
+                    selectSpinnerItemById(spnCar, mSelectedCarId);
+                }
             }
         });
 
         spnCar.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override
             public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                if (mCarSuspended) return;
+                if (isInEditMode() && !mEntryLoaded) return;
+                if (id == AdapterView.INVALID_ROW_ID) return;
+
+                mSelectedCarId = id;
                 viewModel.setCarId(id);
             }
             @Override
@@ -498,7 +536,7 @@ public class DataDetailTireFragment extends AbstractDataDetailFragment {
         tire.setPrice((float) getDoubleFromEditText(edtPrice));
         tire.setTrashDate(trashDate);
         tire.setNote(edtNote.getText().toString().trim());
-        tire.setCarId(spnCar.getSelectedItemId());
+        tire.setCarId(mSelectedCarId);
     }
 
     private TireUsage prepareNewUsage() {

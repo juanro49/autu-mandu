@@ -93,7 +93,7 @@ public class TireDetailViewModel extends AndroidViewModel {
     }
 
     public LiveData<List<Car>> getCars() {
-        return db.getCarDao().getAllLiveData();
+        return db.getCarDao().getNotSuspendedLiveData();
     }
 
     public void save(TireList tireList, TireUsage newUsage, TireUsage updateUsage, Runnable onSaved) {

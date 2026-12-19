@@ -43,12 +43,15 @@ import org.juanro.autumandu.gui.util.DateTimeInput;
 import org.juanro.autumandu.gui.util.FormFieldGreaterZeroValidator;
 import org.juanro.autumandu.gui.util.FormValidator;
 import org.juanro.autumandu.gui.util.SimpleAnimator;
+import org.juanro.autumandu.model.entity.Car;
 import org.juanro.autumandu.model.entity.OtherCost;
 import org.juanro.autumandu.model.entity.helper.RecurrenceInterval;
 import org.juanro.autumandu.util.reminder.ReminderWorker;
 import org.juanro.autumandu.viewmodel.OtherDetailViewModel;
 
+import java.util.Collections;
 import java.util.Date;
+import java.util.List;
 
 import dagger.hilt.android.AndroidEntryPoint;
 
@@ -87,7 +90,9 @@ public class DataDetailOtherFragment extends AbstractDataDetailFragment {
     private EditText edtNote;
     private Spinner spnCar;
 
-    private long mInitialCarId = -1;
+    private List<Car> mActiveCars = Collections.emptyList();
+    private boolean mCarsLoaded = false;
+    private boolean mEntryLoaded = false;
     private Boolean cachedIsExpenditure = null;
     private OtherDetailViewModel viewModel;
 
@@ -144,8 +149,9 @@ public class DataDetailOtherFragment extends AbstractDataDetailFragment {
             cachedIsExpenditure = otherCost.getPrice() > 0;
             updateFieldsFromOtherCost(otherCost);
 
-            mInitialCarId = otherCost.getCarId();
-            selectSpinnerItemById(spnCar, mInitialCarId);
+            mEntryLoaded = true;
+            mSelectedCarId = otherCost.getCarId();
+            updateCarSelectorState();
 
             updateInitialAnimatorStates();
         });
@@ -264,14 +270,32 @@ public class DataDetailOtherFragment extends AbstractDataDetailFragment {
 
     private void setupCarSpinner(Preferences prefs) {
         viewModel.getCars().observe(getViewLifecycleOwner(), cars -> {
-            spnCar.setAdapter(new CarArrayAdapter(requireContext(), cars));
-            updateInitialCarSelection(prefs);
+            mActiveCars = cars != null ? cars : Collections.emptyList();
+            mCarsLoaded = true;
+
+            if (isInEditMode()) {
+                long carIdToSelect = mSelectedCarId;
+                if (mEntryLoaded) {
+                    applyCarSuspendedState(!containsCarId(mActiveCars, carIdToSelect));
+                }
+                spnCar.setAdapter(new CarArrayAdapter(requireContext(), mActiveCars));
+                if (mEntryLoaded && !mCarSuspended) {
+                    selectSpinnerItemById(spnCar, carIdToSelect);
+                }
+            } else {
+                spnCar.setAdapter(new CarArrayAdapter(requireContext(), mActiveCars));
+                updateInitialCarSelection(prefs);
+            }
         });
 
         spnCar.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override
             public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
-                // Car selection doesn't affect defaults in OtherCost
+                if (mCarSuspended) return;
+                if (isInEditMode() && !mEntryLoaded) return;
+                if (id != AdapterView.INVALID_ROW_ID) {
+                    mSelectedCarId = id;
+                }
             }
 
             @Override
@@ -281,16 +305,24 @@ public class DataDetailOtherFragment extends AbstractDataDetailFragment {
         });
     }
 
-    private void updateInitialCarSelection(Preferences prefs) {
-        if (!isInEditMode()) {
-            mInitialCarId = getArguments() != null ? getArguments().getLong(EXTRA_CAR_ID) : 0;
-            if (mInitialCarId == 0) {
-                mInitialCarId = prefs.getDefaultCar();
-            }
-        }
+    private void updateCarSelectorState() {
+        if (!isInEditMode() || !mEntryLoaded || !mCarsLoaded) return;
 
-        if (mInitialCarId != -1) {
-            selectSpinnerItemById(spnCar, mInitialCarId);
+        boolean suspended = !containsCarId(mActiveCars, mSelectedCarId);
+        applyCarSuspendedState(suspended);
+        if (!suspended) {
+            selectSpinnerItemById(spnCar, mSelectedCarId);
+        }
+    }
+
+    private void updateInitialCarSelection(Preferences prefs) {
+        mSelectedCarId = getArguments() != null ? getArguments().getLong(EXTRA_CAR_ID) : 0;
+        if (mSelectedCarId == 0) {
+            mSelectedCarId = prefs.getDefaultCar();
+        }
+        applyCarSuspendedState(false);
+        if (mSelectedCarId != -1) {
+            selectSpinnerItemById(spnCar, mSelectedCarId);
         }
     }
 
@@ -371,7 +403,7 @@ public class DataDetailOtherFragment extends AbstractDataDetailFragment {
         otherCost.setSplitPrice(chkSplitPrice.isChecked());
         otherCost.setEndDate(endDate);
         otherCost.setNote(edtNote.getText().toString().trim());
-        otherCost.setCarId(spnCar.getSelectedItemId());
+        otherCost.setCarId(mSelectedCarId);
         return otherCost;
     }
 

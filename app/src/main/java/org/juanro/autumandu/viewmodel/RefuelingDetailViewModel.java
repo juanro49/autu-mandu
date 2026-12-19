@@ -119,7 +119,7 @@ public class RefuelingDetailViewModel extends ViewModel {
     }
 
     public LiveData<List<Car>> getCars() {
-        return carDao.getAllLiveData();
+        return carDao.getNotSuspendedLiveData();
     }
 
     public LiveData<List<Tank>> getTanksForCar(long carId) {
