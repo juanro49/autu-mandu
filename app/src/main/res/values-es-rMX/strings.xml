@@ -33,7 +33,7 @@
     <string name="menu_delete">Eliminar</string>
     <string name="menu_remove_account">Eliminar cuenta</string>
     <string name="menu_mount_umount">Montar/Desmontar</string>
-    <string name="menu_add_car">Agregar vehículo</string>
+    <string name="menu_add_car">Agregar coche</string>
     <string name="menu_add_fuel_type">Agregar tipo de combustible</string>
     <string name="menu_add_station">Añadir estación</string>
     <string name="menu_add_reminder">Agregar recordatorio</string>
@@ -45,7 +45,7 @@
     <string name="fab_add_other_income">Otros ingresos</string>
     <string name="fab_add_tires">Nuevos neumáticos</string>
     <string name="fab_expand">Expandir opciones de añadir</string>
-    <string name="fab_collapse">Contraer opciones de añadir</string>
+    <string name="fab_collapse">Contraer Añadir Opciones</string>
     <string name="fab_close_overlay">Cerrar opciones</string>
     <string name="section_suspend">Suspender</string>
     <string name="section_advanced">Ajustes avanzados</string>
@@ -72,7 +72,7 @@
     <string name="hint_model">Modelo</string>
     <string name="hint_buying_price">Precio de compra</string>
     <string name="hint_trash_date">Fecha eliminación</string>
-    <string name="hint_reminder_after_distance">Después de distancia</string>
+    <string name="hint_reminder_after_distance">Después de la distancia</string>
     <string name="hint_reminder_after_time">Después de tiempo</string>
     <string name="hint_reminder_start_mileage">Kilometraje inicial</string>
     <string name="hint_reminder_start_date">Fecha incial</string>
