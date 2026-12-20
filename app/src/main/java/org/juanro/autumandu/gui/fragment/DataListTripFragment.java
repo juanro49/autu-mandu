@@ -158,7 +158,6 @@ public class DataListTripFragment extends AbstractDataListFragment<TripWithDetai
         String dateTime;
         if (trip.isPartial()) {
             dateTime = dateFormatter.format(trip.date()) + " " + timeFormatter.format(trip.timeStart());
-            data.put(R.id.data_invalid, "true");
         } else {
             dateTime = String.format("%s %s - %s",
                     dateFormatter.format(trip.date()),
@@ -174,10 +173,7 @@ public class DataListTripFragment extends AbstractDataListFragment<TripWithDetai
         }
 
         if (trip.isPartial()) {
-            data.put(R.id.data1, "");
-            data.put(R.id.data1_calculated, "");
-            data.put(R.id.data2, "");
-            data.put(R.id.data2_calculated, "");
+            data.put(R.id.data1_calculated, getString(R.string.trip_partial_badge));
         } else {
             data.put(R.id.data1, String.format(Locale.getDefault(), "%d %s", trip.kmEnd(), unitDistance));
             data.put(R.id.data1_calculated, String.format(Locale.getDefault(), "+ %d %s",
