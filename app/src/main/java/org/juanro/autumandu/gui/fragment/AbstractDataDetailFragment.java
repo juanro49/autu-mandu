@@ -17,15 +17,18 @@
 package org.juanro.autumandu.gui.fragment;
 
 import android.content.Context;
+import android.content.res.ColorStateList;
 import android.os.Bundle;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.view.MenuHost;
+import androidx.core.view.MenuItemCompat;
 import androidx.core.view.MenuProvider;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.Lifecycle;
 import androidx.appcompat.app.ActionBar;
 
+import com.google.android.material.color.MaterialColors;
 import com.google.android.material.textfield.TextInputLayout;
 import android.view.LayoutInflater;
 import android.view.Menu;
@@ -126,6 +129,8 @@ public abstract class AbstractDataDetailFragment extends Fragment {
                         splitItem.setVisible(false);
                     }
                 }
+
+                tintMenuIcons(menu);
             }
 
             @Override
@@ -133,6 +138,17 @@ public abstract class AbstractDataDetailFragment extends Fragment {
                 return handleMenuItemSelected(menuItem);
             }
         }, getViewLifecycleOwner(), Lifecycle.State.RESUMED);
+    }
+
+    private void tintMenuIcons(@NonNull Menu menu) {
+        ColorStateList tint = ColorStateList.valueOf(
+                MaterialColors.getColor(requireView(), com.google.android.material.R.attr.colorOnSurface));
+        for (int i = 0; i < menu.size(); i++) {
+            MenuItem item = menu.getItem(i);
+            if (item.getIcon() != null) {
+                MenuItemCompat.setIconTintList(item, tint);
+            }
+        }
     }
 
     private boolean handleMenuItemSelected(@NonNull MenuItem menuItem) {

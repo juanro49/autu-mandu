@@ -108,6 +108,7 @@
     <dimen name="corner_extra_large">48dp</dimen>
 
     <!-- General UI -->
+    <dimen name="touch_target_min">48dp</dimen>
     <dimen name="padding_small">8dp</dimen>
     <dimen name="padding_medium">16dp</dimen>
     <dimen name="margin_small">8dp</dimen>

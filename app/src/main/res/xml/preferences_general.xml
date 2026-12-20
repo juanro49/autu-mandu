@@ -29,7 +29,7 @@
             android:entryValues="@array/theme_values"
             android:key="ui_theme"
             android:title="@string/pref_title_theme" />
-        <SwitchPreferenceCompat
+        <org.juanro.autumandu.gui.util.AccessibleSwitchPreference
             android:defaultValue="true"
             android:key="ui_dynamic_color"
             android:summary="@string/pref_summary_dynamic_color"

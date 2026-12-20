@@ -30,7 +30,7 @@
             android:key="restore_now"
             android:summary="@string/pref_summary_restore"
             android:title="@string/pref_title_restore" />
-        <SwitchPreferenceCompat
+        <org.juanro.autumandu.gui.util.AccessibleSwitchPreference
             android:defaultValue="false"
             android:key="behavior_auto_backup"
             android:summary="@string/pref_summary_behavior_auto_backup"
