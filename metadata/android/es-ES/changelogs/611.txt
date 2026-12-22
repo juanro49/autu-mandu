@@ -1,0 +1,5 @@
+- Corregir texto viajes parciales
+- Mejoras de accesibilidad
+- Añadir widgets
+- Corregir cierre inesperado al añadir repostaje por error de clave foránea al tener categorías de combustible y tanque incorrectas
+- Mejora de traducciones

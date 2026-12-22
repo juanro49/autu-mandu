@@ -1,0 +1,5 @@
+- Fix partial trips text
+- Accessibility improvements
+- Add widgets
+- Fix crash when adding a refueling due to a foreign key error with wrong fuel and tank categories
+- Translation improvements
