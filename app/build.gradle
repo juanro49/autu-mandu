@@ -14,8 +14,8 @@ android {
         applicationId = "org.juanro.autumandu"
         minSdk = 26
         targetSdk = 37
-        versionCode = 610
-        versionName = "6.1.0"
+        versionCode = 611
+        versionName = "6.1.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         javaCompileOptions {
