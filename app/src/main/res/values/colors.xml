@@ -92,4 +92,16 @@
     <color name="grey">#9d9d9d</color>
     <color name="dark_grey">#383838</color>
     <color name="blue_grey">#5e7c8b</color>
+
+    <!-- Home Screen Widget -->
+    <color name="widget_surface">@color/surfaceVariant_light</color>
+    <color name="widget_on_surface">@color/onSurface_light</color>
+    <color name="widget_on_surface_variant">@color/onSurfaceVariant_light</color>
+    <color name="widget_outline">#33767680</color>
+    <color name="widget_action_background">@color/primaryContainer_light</color>
+    <color name="widget_action_background_pressed">#C4C8F7</color>
+    <color name="widget_on_action">@color/onPrimaryContainer_light</color>
+    <color name="widget_reminder_background">@color/errorContainer_light</color>
+    <color name="widget_on_reminder">@color/onErrorContainer_light</color>
+    <color name="widget_accent_fallback">@color/primary_light</color>
 </resources>

@@ -20,6 +20,7 @@ import android.accounts.AccountManager;
 import android.app.Activity;
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.content.res.Configuration;
 import android.os.Bundle;
 import android.util.Log;
 
@@ -40,6 +41,7 @@ import org.juanro.autumandu.model.AutuManduDatabase;
 import org.juanro.autumandu.util.reminder.ReminderEnablerReceiver;
 import org.juanro.autumandu.util.sync.Authenticator;
 import org.juanro.autumandu.util.sync.SyncManager;
+import org.juanro.autumandu.widget.WidgetUpdateScheduler;
 
 import dagger.hilt.android.HiltAndroidApp;
 
@@ -127,6 +129,12 @@ public class AutuManduApplication extends android.app.Application implements Sha
     }
 
     @Override
+    public void onConfigurationChanged(@NonNull Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        WidgetUpdateScheduler.requestRefreshAll(this);
+    }
+
+    @Override
     public void onSharedPreferenceChanged(SharedPreferences sharedPreferences, String key) {
         if (Preferences.KEY_THEME.equals(key) || Preferences.KEY_DYNAMIC_COLOR.equals(key) || Preferences.KEY_LANGUAGE.equals(key)) {
             Log.d(TAG, "UI Preference changed: " + key + ". Refreshing theme/language...");
@@ -147,6 +155,33 @@ public class AutuManduApplication extends android.app.Application implements Sha
                 }
             }
         }
+
+        if (affectsWidget(key)) {
+            WidgetUpdateScheduler.requestRefreshAll(this);
+        }
+    }
+
+    private static boolean affectsWidget(@Nullable String key) {
+        if (key == null) {
+            return false;
+        }
+        return switch (key) {
+            case Preferences.KEY_DEFAULT_CAR,
+                 Preferences.KEY_UNIT_CURRENCY,
+                 Preferences.KEY_UNIT_DISTANCE,
+                 Preferences.KEY_UNIT_VOLUME,
+                 Preferences.KEY_UNIT_VOLUME_GASOLINE,
+                 Preferences.KEY_UNIT_VOLUME_DIESEL,
+                 Preferences.KEY_UNIT_VOLUME_GAS,
+                 Preferences.KEY_UNIT_VOLUME_ELECTRICITY,
+                 Preferences.KEY_UNIT_VOLUME_ADDITIVES,
+                 Preferences.KEY_UNIT_FUEL_CONSUMPTION,
+                 Preferences.KEY_AUTO_GUESS_MISSING_DATA,
+                 Preferences.KEY_THEME,
+                 Preferences.KEY_DYNAMIC_COLOR,
+                 Preferences.KEY_LANGUAGE -> true;
+            default -> false;
+        };
     }
 
     /**

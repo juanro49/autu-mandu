@@ -42,6 +42,7 @@ import org.juanro.autumandu.AutuManduApplication;
 import org.juanro.autumandu.Preferences;
 import org.juanro.autumandu.model.AutuManduDatabase;
 import org.juanro.autumandu.util.FileCopyUtil;
+import org.juanro.autumandu.widget.WidgetUpdateScheduler;
 
 /**
  * Class for managing database backups and restores.
@@ -207,6 +208,7 @@ public class Backup {
 
                 if (backupSource != null && FileCopyUtil.copyFile(backupSource, backupTarget)) {
                     if (checkBackupSanity()) {
+                        WidgetUpdateScheduler.requestRefreshAll(mContext);
                         return true;
                     } else {
                         throw new IOException("Backup is insane.");

@@ -21,6 +21,7 @@ import java.nio.channels.FileChannel;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
+import java.util.Set;
 import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicReference;
@@ -28,6 +29,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import androidx.annotation.NonNull;
 import androidx.annotation.RequiresApi;
 import androidx.room.Database;
+import androidx.room.InvalidationTracker;
 import androidx.room.Room;
 import androidx.room.RoomDatabase;
 import androidx.room.TypeConverters;
@@ -57,6 +59,7 @@ import org.juanro.autumandu.model.entity.TireUsage;
 import org.juanro.autumandu.model.entity.Trip;
 import org.juanro.autumandu.model.entity.TripPrefab;
 import org.juanro.autumandu.model.entity.helper.SQLTypeConverters;
+import org.juanro.autumandu.widget.WidgetUpdateScheduler;
 
 @Database(
     entities = {Car.class, FuelType.class, Reminder.class, Refueling.class, OtherCost.class, Station.class, Tank.class, TireList.class, TireUsage.class, Trip.class, TripPrefab.class},
@@ -81,6 +84,7 @@ public abstract class AutuManduDatabase extends RoomDatabase {
     public static final Executor DB_EXECUTOR = Executors.newSingleThreadExecutor();
 
     private static final AtomicReference<AutuManduDatabase> sInstance = new AtomicReference<>();
+    private static InvalidationTracker.Observer sWidgetRefreshObserver;
     private static final String LOG_TAG = "AutuManduDatabase";
 
     /**
@@ -152,10 +156,23 @@ public abstract class AutuManduDatabase extends RoomDatabase {
                     }
 
                     sInstance.set(db);
+                    sWidgetRefreshObserver = createWidgetRefreshObserver(appContext);
+                    db.getInvalidationTracker().addObserver(sWidgetRefreshObserver);
                 }
             }
         }
         return db;
+    }
+
+    @NonNull
+    private static InvalidationTracker.Observer createWidgetRefreshObserver(@NonNull Context context) {
+        Context appContext = context.getApplicationContext();
+        return new InvalidationTracker.Observer(new String[]{"car", "refueling", "reminder"}) {
+            @Override
+            public void onInvalidated(@NonNull Set<String> tables) {
+                WidgetUpdateScheduler.requestRefreshAll(appContext);
+            }
+        };
     }
 
     /**
@@ -261,6 +278,10 @@ public abstract class AutuManduDatabase extends RoomDatabase {
         synchronized (sInstance) {
             AutuManduDatabase db = sInstance.get();
             if (db != null) {
+                if (sWidgetRefreshObserver != null) {
+                    db.getInvalidationTracker().removeObserver(sWidgetRefreshObserver);
+                    sWidgetRefreshObserver = null;
+                }
                 db.close();
                 sInstance.set(null);
             }

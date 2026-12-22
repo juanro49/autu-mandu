@@ -51,6 +51,7 @@ import org.juanro.autumandu.model.entity.TireUsage;
 import org.juanro.autumandu.model.entity.Trip;
 import org.juanro.autumandu.model.entity.TripPrefab;
 import org.juanro.autumandu.model.entity.helper.RecurrenceInterval;
+import org.juanro.autumandu.widget.WidgetUpdateScheduler;
 
 /**
  * Class for exporting and importing data in CSV format.
@@ -523,6 +524,7 @@ public class CSVExportImport {
             final var importFormat = getImportFormat();
             var db = AutuManduDatabase.getInstance(context);
             db.runInTransaction(() -> performImport(db, importFormat, result));
+            WidgetUpdateScheduler.requestRefreshAll(context);
             return result;
         } catch (CSVImportException e) {
             Log.e(TAG, "CSVImportException during import", e);

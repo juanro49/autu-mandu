@@ -42,6 +42,7 @@ import org.juanro.autumandu.gui.fragment.ReminderListFragment;
 import org.juanro.autumandu.model.AutuManduDatabase;
 import org.juanro.autumandu.model.dto.ReminderWithCar;
 import org.juanro.autumandu.util.MileageUtil;
+import org.juanro.autumandu.widget.WidgetUpdateScheduler;
 
 /**
  * Service for handling reminders and showing notifications.
@@ -129,6 +130,7 @@ public class ReminderService {
             }
         }
 
+        WidgetUpdateScheduler.requestRefreshAll(context);
         updateNotification(context);
     }
 
@@ -142,6 +144,7 @@ public class ReminderService {
             }
         }
 
+        WidgetUpdateScheduler.requestRefreshAll(context);
         updateNotification(context);
     }
 
@@ -160,6 +163,7 @@ public class ReminderService {
             }
         }
 
+        WidgetUpdateScheduler.requestRefreshAll(context);
         updateNotification(context);
     }
 

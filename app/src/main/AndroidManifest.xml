@@ -101,6 +101,15 @@
             android:excludeFromRecents="true"
             android:theme="@style/AppTheme.Dialog"/>
         <activity
+            android:name=".widget.WidgetConfigActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:theme="@style/AppTheme.Dialog">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+        <activity
             android:name="com.mikepenz.aboutlibraries.ui.LibsActivity"
             android:theme="@style/AppTheme.NoActionBar"
             android:exported="false" />
@@ -119,6 +128,17 @@
         <receiver
             android:name=".util.reminder.ReminderActionReceiver"
             android:exported="false"/>
+
+        <receiver
+            android:name=".widget.CarWidgetProvider"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/car_widget_info" />
+        </receiver>
 
         <!-- AppCompat locales service -->
         <service

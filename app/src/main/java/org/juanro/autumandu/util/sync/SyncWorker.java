@@ -33,6 +33,7 @@ import org.json.JSONObject;
 import org.juanro.autumandu.AutuManduApplication;
 import org.juanro.autumandu.Preferences;
 import org.juanro.autumandu.R;
+import org.juanro.autumandu.widget.WidgetUpdateScheduler;
 
 import java.util.Objects;
 
@@ -153,5 +154,6 @@ public class SyncWorker extends Worker {
         syncProvider.downloadFile();
         syncProvider.setLocalFileRev(remoteRev);
         syncProvider.setLocalFileLastModified(syncProvider.getLocalFile().lastModified());
+        WidgetUpdateScheduler.requestRefreshAll(getApplicationContext());
     }
 }

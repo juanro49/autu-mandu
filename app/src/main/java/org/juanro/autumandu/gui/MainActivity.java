@@ -223,14 +223,29 @@ public class MainActivity extends AppCompatActivity implements
         checkNotificationPermission();
 
         if (savedInstanceState == null) {
-            String fragmentClassName = getIntent().getStringExtra(INTENT_EXTRA_FRAGMENT);
-            if (fragmentClassName != null) {
-                navigateToFragment(null, fragmentClassName, getIntent().getBundleExtra(INTENT_EXTRA_ARGUMENTS));
-            }
+            handleNavigationIntent(getIntent());
         }
 
         if (new Preferences(this).hasSyncConflict()) {
             showSyncConflictDialog();
+        }
+    }
+
+    @Override
+    protected void onNewIntent(@NonNull Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        handleNavigationIntent(intent);
+    }
+
+    private void handleNavigationIntent(@Nullable Intent intent) {
+        if (intent == null) {
+            return;
+        }
+        String fragmentClassName = intent.getStringExtra(INTENT_EXTRA_FRAGMENT);
+        if (fragmentClassName != null) {
+            navigateToFragment(null, fragmentClassName,
+                    intent.getBundleExtra(INTENT_EXTRA_ARGUMENTS));
         }
     }
 
@@ -416,14 +431,17 @@ public class MainActivity extends AppCompatActivity implements
             return false;
         }
 
-        updateCurrentNavItemIndex(menuItem);
+        MenuItem resolvedMenuItem = menuItem != null
+                ? menuItem
+                : findMenuItemFor(className, arguments);
+        updateCurrentNavItemIndex(resolvedMenuItem);
 
         FragmentManager fm = getSupportFragmentManager();
         fm.popBackStack();
         fm.beginTransaction().replace(R.id.content_frame, mCurrentFragment).commit();
 
-        if (menuItem != null) {
-            setTitle(menuItem.getTitle());
+        if (resolvedMenuItem != null) {
+            setTitle(resolvedMenuItem.getTitle());
         }
 
         // Update ActionBar icon
@@ -431,8 +449,41 @@ public class MainActivity extends AppCompatActivity implements
         return true;
     }
 
-    private void updateCurrentNavItemIndex(MenuItem menuItem) {
-        if (menuItem == null) return;
+    @Nullable
+    private MenuItem findMenuItemFor(@NonNull String className, @Nullable Bundle arguments) {
+        if (mNavigationView == null) {
+            return null;
+        }
+        Menu menu = mNavigationView.getMenu();
+        long carId = DataFragment.class.getName().equals(className) && arguments != null
+                ? arguments.getLong(DataFragment.EXTRA_CAR_ID, 0)
+                : 0;
+        for (int i = 0; i < menu.size(); i++) {
+            MenuItem item = menu.getItem(i);
+            Intent itemIntent = item.getIntent();
+            if (itemIntent == null
+                    || !className.equals(itemIntent.getStringExtra(INTENT_EXTRA_FRAGMENT))) {
+                continue;
+            }
+            if (carId > 0) {
+                Bundle itemArguments = itemIntent.getBundleExtra(INTENT_EXTRA_ARGUMENTS);
+                long itemCarId = itemArguments != null
+                        ? itemArguments.getLong(DataFragment.EXTRA_CAR_ID, 0)
+                        : 0;
+                if (itemCarId != carId) {
+                    continue;
+                }
+            }
+            return item;
+        }
+        return null;
+    }
+
+    private void updateCurrentNavItemIndex(@Nullable MenuItem menuItem) {
+        mCurrentNavItemIndex = -1;
+        if (menuItem == null) {
+            return;
+        }
         Menu menu = mNavigationView.getMenu();
         for (int i = 0; i < menu.size(); i++) {
             if (menu.getItem(i) == menuItem) {
@@ -522,11 +573,19 @@ public class MainActivity extends AppCompatActivity implements
             mNavigationView.getMenu().performIdentifierAction(Menu.FIRST, 0);
         } else {
             // Restore selection in NavigationView
-            if (mCurrentNavItemIndex >= 0 && mCurrentNavItemIndex < mNavigationView.getMenu().size()) {
-                MenuItem item = mNavigationView.getMenu().getItem(mCurrentNavItemIndex);
-                item.setChecked(true);
+            MenuItem selectedItem = null;
+            if (mCurrentNavItemIndex >= 0 && mCurrentNavItemIndex < menu.size()) {
+                selectedItem = menu.getItem(mCurrentNavItemIndex);
+            }
+            if (selectedItem == null) {
+                selectedItem = findMenuItemFor(mCurrentFragment.getClass().getName(),
+                        mCurrentFragment.getArguments());
+            }
+            if (selectedItem != null) {
+                updateCurrentNavItemIndex(selectedItem);
+                selectedItem.setChecked(true);
                 if (mTitle == null || mTitle.equals(mDrawerTitle)) {
-                    setTitle(item.getTitle());
+                    setTitle(selectedItem.getTitle());
                 }
             }
         }

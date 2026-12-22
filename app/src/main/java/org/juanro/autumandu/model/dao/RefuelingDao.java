@@ -193,6 +193,9 @@ public interface RefuelingDao {
     @Query("SELECT * FROM refueling WHERE car_id = :carId ORDER BY date DESC, mileage DESC LIMIT 1")
     LiveData<Refueling> getLastForCarLiveData(long carId);
 
+    @Query("SELECT * FROM refueling WHERE car_id = :carId ORDER BY date DESC, mileage DESC LIMIT 1")
+    Refueling getLastForCar(long carId);
+
     @Query("SELECT * FROM refueling ORDER BY date ASC, mileage ASC LIMIT 1")
     Refueling getFirst();
 

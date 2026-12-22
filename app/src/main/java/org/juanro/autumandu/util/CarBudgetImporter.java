@@ -30,6 +30,7 @@ import org.juanro.autumandu.model.entity.Refueling;
 import org.juanro.autumandu.model.entity.Station;
 import org.juanro.autumandu.model.entity.TireList;
 import org.juanro.autumandu.model.entity.TireUsage;
+import org.juanro.autumandu.widget.WidgetUpdateScheduler;
 
 import java.io.File;
 import java.time.LocalDateTime;
@@ -195,6 +196,7 @@ public class CarBudgetImporter {
             result.setErrorMessage(e.getMessage());
             result.setSuccess(false);
         }
+        WidgetUpdateScheduler.requestRefreshAll(context);
         return result;
     }
 

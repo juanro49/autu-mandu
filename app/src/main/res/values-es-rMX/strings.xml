@@ -472,4 +472,24 @@
     <string name="menu_add_tank">Añadir tanque</string>
     <string name="hint_tank_capacity">Capacidad</string>
     <string name="label_show_levels">Calcular desde porcentajes si se desconoce el volumen</string>
+
+    <!-- Home screen car widget -->
+    <string name="widget_car_label">Resumen del vehículo</string>
+    <string name="widget_car_description">Muestra el último repostaje, el consumo de combustible y los recordatorios vencidos de tu vehículo.</string>
+    <string name="widget_label_last_refueling">Último repostaje</string>
+    <string name="widget_label_fuel_consumption">Consumo de combustible</string>
+    <string name="widget_label_due_reminders">Recordatorios vencidos</string>
+    <string name="widget_no_refueling">Aún no hay repostajes</string>
+    <string name="widget_no_consumption">No hay datos suficientes</string>
+    <string name="widget_no_due_reminders">No hay recordatorios vencidos</string>
+    <string name="widget_reminder_due_plural">%1$d recordatorios vencidos</string>
+    <string name="widget_no_car">No hay ningún vehículo configurado</string>
+    <string name="widget_car_unavailable">Vehículo no disponible</string>
+    <string name="widget_action_select_car">Seleccionar vehículo</string>
+    <string name="widget_action_add_refueling">Añadir repostaje</string>
+    <string name="widget_action_add_expense">Añadir gasto</string>
+    <string name="widget_content_desc_open_car">Abrir %1$s</string>
+    <string name="widget_config_title">Elegir vehículo</string>
+    <string name="widget_config_use_default_car">Usar vehículo predeterminado</string>
+    <string name="widget_config_use_default_car_named">Usar vehículo predeterminado (%1$s)</string>
 </resources>

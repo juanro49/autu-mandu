@@ -43,6 +43,9 @@ public interface ReminderDao {
     @Query("SELECT * FROM reminder WHERE car_id = :carId")
     LiveData<List<Reminder>> getByCarIdLiveData(long carId);
 
+    @Query("SELECT r.*, c.car__name AS carName FROM reminder r JOIN car c ON r.car_id = c._id WHERE r.car_id = :carId ORDER BY r._id ASC")
+    List<ReminderWithCar> getByCarIdWithCar(long carId);
+
     @Query("SELECT * FROM reminder WHERE _id = :id")
     Reminder getById(long id);
 

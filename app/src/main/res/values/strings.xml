@@ -529,4 +529,24 @@
     <string name="toast_import_carbudget_result">Imported %1$d refuelings, %2$d other costs and %3$d tire sets.</string>
     <string name="toast_import_carbudget_failed">Error importing from CarBudget: %s</string>
     <string name="label_show_levels">Calculate from levels if volume is unknown</string>
+
+    <!-- Home screen car widget -->
+    <string name="widget_car_label">Car summary</string>
+    <string name="widget_car_description">Shows the last refueling, fuel consumption and due reminders for your car.</string>
+    <string name="widget_label_last_refueling">Last refueling</string>
+    <string name="widget_label_fuel_consumption">Fuel consumption</string>
+    <string name="widget_label_due_reminders">Due reminders</string>
+    <string name="widget_no_refueling">No refuelings yet</string>
+    <string name="widget_no_consumption">Not enough data</string>
+    <string name="widget_no_due_reminders">No due reminders</string>
+    <string name="widget_reminder_due_plural">%1$d reminders due</string>
+    <string name="widget_no_car">No car configured</string>
+    <string name="widget_car_unavailable">Car unavailable</string>
+    <string name="widget_action_select_car">Select car</string>
+    <string name="widget_action_add_refueling">Add refueling</string>
+    <string name="widget_action_add_expense">Add expense</string>
+    <string name="widget_content_desc_open_car">Open %1$s</string>
+    <string name="widget_config_title">Choose car</string>
+    <string name="widget_config_use_default_car">Use default car</string>
+    <string name="widget_config_use_default_car_named">Use default car (%1$s)</string>
 </resources>

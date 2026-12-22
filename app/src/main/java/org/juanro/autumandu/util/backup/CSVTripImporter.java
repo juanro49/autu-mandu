@@ -24,6 +24,7 @@ import org.apache.commons.csv.CSVParser;
 import org.apache.commons.csv.CSVRecord;
 import org.juanro.autumandu.model.AutuManduDatabase;
 import org.juanro.autumandu.model.entity.Trip;
+import org.juanro.autumandu.widget.WidgetUpdateScheduler;
 
 import java.io.BufferedReader;
 import java.io.InputStream;
@@ -133,6 +134,7 @@ public class CSVTripImporter {
             result.addError("Global error: " + e.getMessage());
         }
 
+        WidgetUpdateScheduler.requestRefreshAll(context);
         return result;
     }
 
